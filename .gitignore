@@ -37,9 +37,6 @@ Thumbs.db
 .vscode/
 .idea/
 .DS_Store
-# Montar documento: exemplo de secrets versionado (sem segredo), demais ignorados
-!.streamlit/secrets.toml.example
-.streamlit/secrets.toml
 .pytest_cache/
 .coverage
 htmlcov/

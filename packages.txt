@@ -1,0 +1,5 @@
+libreoffice-writer-nogui
+fonts-crosextra-carlito
+fonts-crosextra-caladea
+fonts-liberation2
+fonts-dejavu-core

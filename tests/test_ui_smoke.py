@@ -12,14 +12,11 @@ import streamlit_option_menu
 from streamlit.testing.v1 import AppTest
 
 from conftest import make_pdf, rotations_of, widths_of
-from montar_documento import auth as md_auth
-from montar_documento.auth import DeviceCodeFlow, TokenInfo
 from montar_documento.engine import Workspace
 
 TESTS = Path(__file__).parent
 APP = str(TESTS.parent / "app.py")
 MONTAR = str(TESTS / "apps" / "montar_app.py")
-CID = "11111111-2222-3333-4444-555555555555"
 
 LEGACY_OPTIONS = [
     "Extrair página",
@@ -33,12 +30,6 @@ LEGACY_OPTIONS = [
     "PDF para Imagens",
     "Adicionar marca d'água",
 ]
-
-
-@pytest.fixture(autouse=True)
-def _no_env_config(monkeypatch):
-    monkeypatch.delenv("PDFTOOLS_MS_CLIENT_ID", raising=False)
-    monkeypatch.delenv("PDFTOOLS_MS_TENANT", raising=False)
 
 
 def _stub_menu(monkeypatch, choice, captured=None):
@@ -84,17 +75,14 @@ def test_app_new_option_renders_without_config(monkeypatch):
     assert not at.exception
     text = _texts(at)
     assert "Montar documento" in text
-    assert "client_id" in text  # instruções de configuração
+    assert "client_id" not in text and "Microsoft" not in text  # sem login/configuração
     assert len(at.get("file_uploader")) == 1
 
 
 # ── Tela isolada ─────────────────────────────────────────────────────────────
 
-def _app(ws=None, secrets=None, state=None):
+def _app(ws=None, state=None):
     at = AppTest.from_file(MONTAR, default_timeout=30)
-    if secrets:
-        for k, v in secrets.items():
-            at.secrets[k] = v
     if ws is not None:
         at.session_state["md_workspace"] = ws
     for k, v in (state or {}).items():
@@ -108,11 +96,10 @@ def _button(at, key):
     return matches[0]
 
 
-def test_screen_without_config_still_allows_local_pdfs():
+def test_screen_needs_no_login_and_accepts_pdf_and_word():
     at = _app()
     assert not at.exception
-    assert "client_id" in _texts(at)
-    assert not [b for b in at.button if b.key == "md_login"]
+    assert not [b for b in at.button if b.key in ("md_login", "md_logout", "md_poll")]
     up = at.get("file_uploader")[0]
     types = set(up.proto.type)
     assert {".pdf", ".doc", ".docx"} <= types
@@ -120,17 +107,11 @@ def test_screen_without_config_still_allows_local_pdfs():
 
 
 def test_screen_has_no_password_or_token_inputs():
-    at = _app(secrets={"microsoft": {"client_id": CID}})
+    at = _app()
     assert not at.exception
     for ti in at.text_input:
         assert ti.proto.type != ti.proto.PASSWORD
         assert "senha" not in ti.label.lower() and "token" not in ti.label.lower()
-
-
-def test_invalid_config_shows_error_without_crash():
-    at = _app(secrets={"microsoft": {"client_id": "nao-e-guid"}})
-    assert not at.exception
-    assert any("client_id" in e.value for e in at.error)
 
 
 def _ws():
@@ -181,71 +162,14 @@ def test_clear_session_empties_workspace_and_output():
     assert at.session_state["md_output"] is None
 
 
-# ── Autenticação na UI (mock de protocolo) ───────────────────────────────────
-
-def test_login_button_starts_device_flow_and_shows_code(monkeypatch):
-    def fake_start(cfg, http, now):
-        assert cfg.client_id == CID
-        return DeviceCodeFlow(
-            device_code="DEV-SECRET",
-            user_code="WXYZ-1234",
-            verification_uri="https://microsoft.com/devicelogin",
-            expires_at=now + 900,
-            interval=5,
-            next_poll_at=now + 5,
-        )
-
-    monkeypatch.setattr(md_auth, "start_device_flow", fake_start)
-    at = _app(secrets={"microsoft": {"client_id": CID}})
-    _button(at, "md_login").click().run()
-    assert not at.exception
-    text = _texts(at)
-    assert "WXYZ-1234" in text
-    assert "https://microsoft.com/devicelogin" in text
-    assert "DEV-SECRET" not in text
-    assert [b for b in at.button if b.key == "md_poll"]
-
-
-def test_poll_success_stores_token_only_in_session(monkeypatch):
-    flow = DeviceCodeFlow("DEV", "WXYZ-1234", "https://microsoft.com/devicelogin", 9e18, 5, 0.0)
-
-    def fake_poll(cfg, fl, http, now):
-        return md_auth.PollResult("success", fl, TokenInfo("AT-SECRET", now + 3600), "")
-
-    monkeypatch.setattr(md_auth, "poll_device_flow", fake_poll)
-    at = _app(secrets={"microsoft": {"client_id": CID}}, state={"md_auth_flow": flow})
-    _button(at, "md_poll").click().run()
-    assert not at.exception
-    assert at.session_state["md_auth_token"].access_token == "AT-SECRET"
-    assert "md_auth_flow" not in at.session_state or at.session_state["md_auth_flow"] is None
-    assert "AT-SECRET" not in _texts(at)
-
-
-def test_disconnect_clears_auth_state():
-    import time
-
-    at = _app(
-        secrets={"microsoft": {"client_id": CID}},
-        state={"md_auth_token": TokenInfo("AT-SECRET", time.time() + 3600)},
-    )
-    assert [b for b in at.button if b.key == "md_logout"]
-    _button(at, "md_logout").click().run()
-    assert not at.exception
-    for k in at.session_state.filtered_state:
-        assert not k.startswith("md_auth_") or at.session_state[k] is None
-    assert [b for b in at.button if b.key == "md_login"]
-
-
-def test_expired_token_is_treated_as_disconnected():
-    at = _app(
-        secrets={"microsoft": {"client_id": CID}},
-        state={"md_auth_token": TokenInfo("AT-OLD", 1.0)},
-    )
-    assert not at.exception
-    assert [b for b in at.button if b.key == "md_login"]
-
-
 def test_new_screen_does_not_reuse_legacy_cached_thumbnails():
     src = (TESTS.parent / "montar_documento" / "ui.py").read_text(encoding="utf-8")
     assert "menu_organizar" not in src
     assert "cache_data" not in src
+
+
+def test_microsoft_integration_was_removed():
+    pkg = TESTS.parent / "montar_documento"
+    assert not (pkg / "auth.py").exists() and not (pkg / "graph.py").exists()
+    src = (pkg / "ui.py").read_text(encoding="utf-8")
+    assert "graph" not in src.lower() and "md_auth" not in src
