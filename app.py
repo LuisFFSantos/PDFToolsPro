@@ -36,6 +36,7 @@ with st.sidebar:
             "Imagens para PDF",
             "PDF para Imagens",
             "Adicionar marca d'água",
+            "Montar documento",
         ],
         icons=[
             "file-earmark-pdf-fill",
@@ -48,6 +49,7 @@ with st.sidebar:
             "file-earmark-richtext-fill",
             "images",
             "droplet-fill",
+            "collection-fill",
         ],
         default_index=0,
     )
@@ -76,3 +78,6 @@ with col2:
             menu_pdf_imagens.exibir_menu_pdf_imagens(coluna=col2)
         case "Adicionar marca d'água":
             menu_marca_dagua.exibir_menu_marca_dagua(coluna=col2)
+        case "Montar documento":
+            from montar_documento.ui import exibir_menu_montar_documento
+            exibir_menu_montar_documento(coluna=col2)
