@@ -1,6 +1,6 @@
 import streamlit as st
 import pypdf
-import fitz
+import pymupdf as fitz
 from io import BytesIO
 
 

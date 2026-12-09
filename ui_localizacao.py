@@ -4,19 +4,29 @@ Altera apenas nós de texto das instruções e do botão, não os inputs, handle
 limites ou nomes de arquivos. Um único observer acompanha navegação e reruns.
 Revalidar os seletores data-testid ao atualizar o Streamlit.
 """
+import json
+
 import streamlit.components.v1 as components
 
-UPLOAD_TRANSLATION_SCRIPT = r"""
+from montar_documento.textos import LIMITES_POR_CAMPO
+
+_SCRIPT_TEMPLATE = r"""
 <script>
 (() => {
     const host = window.parent;
     const doc = host.document;
     const key = 'pdfToolsUploadPtBr';
+    // Limite real por campo (rótulo do campo → texto); nos demais, só traduz o limite global.
+    const limits = __LIMITES__;
     const selector = '[data-testid="stFileUploaderDropzoneInstructions"], ' +
                      '[data-testid="stFileUploaderDropzone"] button, ' +
                      '[data-testid="stFileUploaderPagination"]';
     function translate() {
         doc.querySelectorAll(selector).forEach(root => {
+            const zone = root.closest && root.closest('[data-testid="stFileUploaderDropzone"]');
+            const label = zone ? zone.getAttribute('aria-label') : null;
+            const customLimit = label && Object.prototype.hasOwnProperty.call(limits, label)
+                ? limits[label] : null;
             const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
             const nodes = [];
             let node;
@@ -38,6 +48,7 @@ UPLOAD_TRANSLATION_SCRIPT = r"""
                 else if (/^Showing page \d+ of \d+$/.test(text)) {
                     text = text.replace(/^Showing page (\d+) of (\d+)$/, 'Página $1 de $2');
                 }
+                else if (customLimit && /^Limite? (de )?\d/.test(text)) text = customLimit;
                 else text = text.replace(/^Limit (\d+(?:\.\d+)?)\s*(MB|GB|KB) per file\b/,
                                          'Limite de $1 $2 por arquivo');
                 if (text !== original) node.data = text;
@@ -53,6 +64,8 @@ UPLOAD_TRANSLATION_SCRIPT = r"""
 })();
 </script>
 """
+
+UPLOAD_TRANSLATION_SCRIPT = _SCRIPT_TEMPLATE.replace("__LIMITES__", json.dumps(LIMITES_POR_CAMPO))
 
 
 def traduzir_uploaders():

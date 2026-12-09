@@ -38,6 +38,18 @@ O Streamlit 1.45 não traduz o campo nativo de envio. `ui_localizacao.py`, chama
 paginação "Showing page X of Y". Só altera textos de exibição; tipos aceitos, limites, nomes de
 arquivos e o funcionamento do envio não mudam. Revalidar ao atualizar a versão do Streamlit.
 
+Nos campos de Montar documento, o texto do limite mostra o limite real da tela
+(`montar_documento/textos.py`: PDF até 50 MB, Word até 20 MB), em vez dos 200 MB globais do
+servidor. As demais telas continuam com 200 MB.
+
+## Menu e manutenção
+
+- **Montar documento** é a primeira opção e a tela inicial. As outras seguem na ordem anterior;
+  Combinar PDFs e Organizar PDF continuam separadas.
+- Ícones em Material Symbols (sem emojis).
+- `pymupdf` fixado em versão exata em `requirements.txt` e importado como `import pymupdf as fitz`
+  (o nome `fitz` está obsoleto). Atualizar a versão só depois de rodar os testes.
+
 ### Arquitetura
 
 | Módulo | Responsabilidade | Streamlit? | Rede? |
@@ -46,8 +58,8 @@ arquivos e o funcionamento do envio não mudam. Revalidar ao atualizar a versão
 | `montar_documento/converter.py` | Word → PDF com `soffice --headless` (diretório e perfil temporários por conversão, uma conversão por vez, timeout que mata o processo) | não | não |
 | `montar_documento/ui.py` | tela; único lugar com `st.session_state` (chaves `md_*`) | sim | não |
 
-`app.py` só ganhou a opção "Montar documento" (import lazy) e a chamada `traduzir_uploaders()`.
-Os módulos `menu_*.py` e `utilizadades.py` não foram alterados.
+`app.py` ganhou a opção "Montar documento" (primeira do menu, import lazy) e a chamada
+`traduzir_uploaders()`. Nos `menu_*.py` só mudou a linha de import do PyMuPDF; a lógica é a mesma.
 
 ### Dependências de sistema (`packages.txt`)
 

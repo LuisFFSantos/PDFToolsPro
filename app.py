@@ -15,20 +15,21 @@ import menu_pdf_imagens
 
 st.set_page_config(
     page_title='PDFToolsPro - LTA',
-    page_icon='📄',
+    page_icon=':material/picture_as_pdf:',
     layout='wide'
 )
 
 traduzir_uploaders()
 
 with st.sidebar:
-    st.title("🛠️ PDFToolsPro - LTA")
+    st.title(":material/handyman: PDFToolsPro - LTA")
     st.caption("Todas as ferramentas PDF em um só lugar")
     st.divider()
 
     escolha = option_menu(
         menu_title=None,
         options=[
+            "Montar documento",
             "Extrair página",
             "Dividir PDF",
             "Organizar PDF",
@@ -39,9 +40,9 @@ with st.sidebar:
             "Imagens para PDF",
             "PDF para Imagens",
             "Adicionar marca d'água",
-            "Montar documento",
         ],
         icons=[
+            "collection-fill",
             "file-earmark-pdf-fill",
             "scissors",
             "layout-wtf",
@@ -52,7 +53,6 @@ with st.sidebar:
             "file-earmark-richtext-fill",
             "images",
             "droplet-fill",
-            "collection-fill",
         ],
         default_index=0,
     )

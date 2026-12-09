@@ -51,13 +51,12 @@ def _texts(at):
 
 # ── app.py ───────────────────────────────────────────────────────────────────
 
-def test_app_keeps_legacy_options_in_order_and_adds_new_one(monkeypatch):
+def test_app_lists_montar_first_then_legacy_options_in_order(monkeypatch):
     captured = {}
     _stub_menu(monkeypatch, "Extrair página", captured)
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
-    assert captured["options"][: len(LEGACY_OPTIONS)] == LEGACY_OPTIONS
-    assert captured["options"][len(LEGACY_OPTIONS):] == ["Montar documento"]
+    assert captured["options"] == ["Montar documento"] + LEGACY_OPTIONS
     assert len(captured["icons"]) == len(captured["options"])
 
 

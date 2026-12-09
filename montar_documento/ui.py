@@ -17,6 +17,7 @@ from montar_documento.engine import (
     render_thumbnail,
     sanitize_output_name,
 )
+from montar_documento.textos import LABEL_ANEXOS, LABEL_ENTRADA
 
 GRID_BLOCK = 24
 SORTABLE_MAX_PAGES = 200
@@ -109,7 +110,7 @@ def _secao_entrada(ws: Workspace):
     ss = st.session_state
     st.markdown("### 1. Adicionar arquivos")
     files = st.file_uploader(
-        "PDF, DOC ou DOCX (vários arquivos)",
+        LABEL_ENTRADA,
         type=["pdf", "doc", "docx"],
         accept_multiple_files=True,
         key=f"md_upload_{ss['md_uploader_nonce']}",
@@ -175,7 +176,7 @@ def _secao_anexos(ws: Workspace):
         "as páginas entram no final e podem ser organizadas logo abaixo, sem trocar de tela."
     )
     files = st.file_uploader(
-        "PDF da assinatura ou outros anexos",
+        LABEL_ANEXOS,
         type=["pdf"],
         accept_multiple_files=True,
         key=f"md_append_{st.session_state['md_uploader_nonce']}",
@@ -242,13 +243,18 @@ def _secao_paginas(ws: Workspace):
         rot = f" · girada {page.rotation}°" if page.rotation else ""
         cols[1].markdown(f"**{pos + 1}.** {doc.name} — pág. {page.page_index + 1}{rot}")
         u = page.uid
-        cols[2].button("↺", key=f"md_rot_l_{u}", help="Girar 90° anti-horário", on_click=_cb_rotate, args=(u, -90))
-        cols[3].button("↻", key=f"md_rot_r_{u}", help="Girar 90° horário", on_click=_cb_rotate, args=(u, 90))
-        cols[4].button("↑", key=f"md_up_{u}", help="Mover para cima", on_click=_cb_move, args=(u, -1), disabled=pos == 0)
+        cols[2].button(":material/rotate_left:", key=f"md_rot_l_{u}", help="Girar 90° anti-horário",
+                       on_click=_cb_rotate, args=(u, -90))
+        cols[3].button(":material/rotate_right:", key=f"md_rot_r_{u}", help="Girar 90° horário",
+                       on_click=_cb_rotate, args=(u, 90))
+        cols[4].button(":material/arrow_upward:", key=f"md_up_{u}", help="Mover para cima",
+                       on_click=_cb_move, args=(u, -1), disabled=pos == 0)
         cols[5].button(
-            "↓", key=f"md_down_{u}", help="Mover para baixo", on_click=_cb_move, args=(u, 1), disabled=pos == total - 1
+            ":material/arrow_downward:", key=f"md_down_{u}", help="Mover para baixo",
+            on_click=_cb_move, args=(u, 1), disabled=pos == total - 1,
         )
-        cols[6].button("🗑", key=f"md_del_{u}", help="Remover página", on_click=_cb_remove_page, args=(u,))
+        cols[6].button(":material/delete:", key=f"md_del_{u}", help="Remover página",
+                       on_click=_cb_remove_page, args=(u,))
 
     if total <= SORTABLE_MAX_PAGES:
         with st.expander("Reordenar arrastando (todas as páginas)"):

@@ -191,7 +191,7 @@ class Workspace:
 def render_thumbnail(data: bytes, page_index: int, rotation: int = 0, zoom: float = 0.25) -> bytes | None:
     """Renderiza miniatura PNG (sem cache global). Devolve None se falhar."""
     try:
-        import fitz
+        import pymupdf as fitz
 
         with fitz.open(stream=data, filetype="pdf") as doc:
             page = doc[page_index]
