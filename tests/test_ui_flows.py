@@ -186,3 +186,72 @@ def test_remove_pending_word():
     at = _app(_pending("a.docx", "b.docx"))
     _btn(at, "md_rm_word_p0").click().run()
     assert [w["name"] for w in at.session_state["md_pending_word"]] == ["b.docx"]
+
+
+# ── link do SharePoint ───────────────────────────────────────────────────────
+
+def _fake_download(result):
+    calls = []
+
+    def fake(url, *, max_bytes, **kw):
+        calls.append(url)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    return fake, calls
+
+
+def test_sharepoint_link_pdf_goes_to_workspace_and_clears_field(monkeypatch):
+    from montar_documento import sharepoint_link as spl
+    fake, calls = _fake_download(spl.SharedFile("Assinatura.pdf", make_pdf([789]), "pdf"))
+    monkeypatch.setattr(spl, "download_shared_file", fake)
+    at = _app()
+    at.text_input(key="md_link_url").set_value("https://empresa.sharepoint.com/:b:/s/q/E1?e=x")
+    _btn(at, "md_link_add").click().run()
+    assert not at.exception and not at.error
+    assert calls == ["https://empresa.sharepoint.com/:b:/s/q/E1?e=x"]
+    ws = at.session_state["md_workspace"]
+    assert widths_of(ws.build_pdf()) == [789]
+    assert [d.origin for d in ws.documents.values()] == ["sharepoint-link"]
+    assert at.text_input(key="md_link_url").value == ""
+    assert any("Assinatura.pdf" in s.value for s in at.success)
+
+
+def test_sharepoint_link_word_goes_to_pending_conversion(monkeypatch):
+    from montar_documento import sharepoint_link as spl
+    fake, _ = _fake_download(spl.SharedFile("Protocolo.docx", b"PK-docx", "word"))
+    monkeypatch.setattr(spl, "download_shared_file", fake)
+    monkeypatch.setattr(md_conv, "is_available", lambda: True)
+    at = _app()
+    at.text_input(key="md_link_url").set_value("https://empresa.sharepoint.com/:w:/s/q/E2")
+    _btn(at, "md_link_add").click().run()
+    assert not at.exception and not at.error
+    pending = at.session_state["md_pending_word"]
+    assert [(w["name"], w["data"]) for w in pending] == [("Protocolo.docx", b"PK-docx")]
+    assert _btn(at, "md_convert_word")
+
+
+def test_sharepoint_link_error_is_shown_and_field_kept(monkeypatch):
+    from montar_documento import sharepoint_link as spl
+    fake, _ = _fake_download(spl.SharePointLinkError("O SharePoint pediu login. Qualquer pessoa..."))
+    monkeypatch.setattr(spl, "download_shared_file", fake)
+    at = _app()
+    at.text_input(key="md_link_url").set_value("https://empresa.sharepoint.com/:w:/s/q/E3")
+    _btn(at, "md_link_add").click().run()
+    assert not at.exception
+    assert any("login" in e.value for e in at.error)
+    assert at.text_input(key="md_link_url").value == "https://empresa.sharepoint.com/:w:/s/q/E3"
+    assert at.session_state["md_workspace"].pages == []
+
+
+def test_sharepoint_word_over_limit_is_rejected(monkeypatch):
+    from montar_documento import sharepoint_link as spl
+    big = b"P" * (md_conv.MAX_WORD_BYTES + 1)
+    fake, _ = _fake_download(spl.SharedFile("Grande.docx", big, "word"))
+    monkeypatch.setattr(spl, "download_shared_file", fake)
+    at = _app()
+    at.text_input(key="md_link_url").set_value("https://empresa.sharepoint.com/:w:/s/q/E4")
+    _btn(at, "md_link_add").click().run()
+    assert any("Grande.docx" in e.value for e in at.error)
+    assert at.session_state["md_pending_word"] == []
