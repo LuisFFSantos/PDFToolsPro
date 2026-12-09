@@ -29,6 +29,13 @@ baixados previamente. Não há navegação direta no SharePoint, integração Gr
 **Assinaturas digitais:** juntar páginas não preserva a validade de assinaturas criptográficas
 presentes nos PDFs de origem. Quando aplicável, assinar digitalmente o PDF final após a montagem.
 
+## Campos de envio em português
+
+O Streamlit 1.45 não traduz o campo nativo de envio. `ui_localizacao.py`, chamado uma vez em
+`app.py`, traduz em todas as telas "Drag and drop", "Limit … per file", "Browse files" e a
+paginação "Showing page X of Y". Só altera textos de exibição; tipos aceitos, limites, nomes de
+arquivos e o funcionamento do envio não mudam. Revalidar ao atualizar a versão do Streamlit.
+
 ### Arquitetura
 
 | Módulo | Responsabilidade | Streamlit? | Rede? |
@@ -37,8 +44,8 @@ presentes nos PDFs de origem. Quando aplicável, assinar digitalmente o PDF fina
 | `montar_documento/converter.py` | Word → PDF com `soffice --headless` (diretório e perfil temporários por conversão, uma conversão por vez, timeout que mata o processo) | não | não |
 | `montar_documento/ui.py` | tela; único lugar com `st.session_state` (chaves `md_*`) | sim | não |
 
-`app.py` só ganhou a opção "Montar documento" (import lazy). Os módulos `menu_*.py` e
-`utilizadades.py` não foram alterados.
+`app.py` só ganhou a opção "Montar documento" (import lazy) e a chamada `traduzir_uploaders()`.
+Os módulos `menu_*.py` e `utilizadades.py` não foram alterados.
 
 ### Dependências de sistema (`packages.txt`)
 

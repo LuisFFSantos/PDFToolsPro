@@ -1,5 +1,6 @@
 import streamlit as st
 from streamlit_option_menu import option_menu
+from ui_localizacao import traduzir_uploaders
 
 import menu_combinar
 import menu_extrair
@@ -17,6 +18,8 @@ st.set_page_config(
     page_icon='📄',
     layout='wide'
 )
+
+traduzir_uploaders()
 
 with st.sidebar:
     st.title("🛠️ PDFToolsPro - LTA")
