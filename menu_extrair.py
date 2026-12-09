@@ -12,11 +12,15 @@ def exibir_menu_extrair(coluna):
 
         Selecione o arquivo PDF e escolha as páginas a extrair:
         """)
+        st.caption(
+            "O que faz: seleciona páginas por intervalo ou números avulsos. Entrada: PDF sem senha e páginas desejadas. Saída: um PDF com as páginas escolhidas. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label='Selecione o arquivo PDF...',
             type='pdf',
             accept_multiple_files=False,
+            key="extrair_upload_pdf",
         )
 
         modo = st.radio("Modo de seleção de páginas:", ["Intervalo", "Avulsas"])

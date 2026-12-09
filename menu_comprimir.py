@@ -69,11 +69,15 @@ def exibir_menu_comprimir(coluna):
 
         Reduza o tamanho do arquivo PDF para facilitar o envio por e-mail ou armazenamento.
         """)
+        st.caption(
+            "O que faz: otimiza o tamanho do PDF; a redução varia conforme o arquivo. Entrada: PDF sem senha e nível de compressão. Saída: PDF comprimido. Moderada e Máxima reduzem a qualidade e tornam o texto não pesquisável. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF...",
             type="pdf",
             accept_multiple_files=False,
+            key="comprimir_upload_pdf",
         )
 
         nivel = st.radio(

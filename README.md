@@ -42,6 +42,14 @@ Nos campos de Montar documento, o texto do limite mostra o limite real da tela
 (`montar_documento/textos.py`: PDF até 50 MB, Word até 20 MB), em vez dos 200 MB globais do
 servidor. As demais telas continuam com 200 MB.
 
+## Marca d'água
+
+Aceita PDF (primeira página aplicada ao fundo, comportamento anterior) ou PNG/JPG/JPEG.
+Para imagem: posição no centro ou nos quatro cantos, tamanho de 10–90% da largura visível
+(com proporção preservada) e opacidade de 5–100%. PNG preserva transparência. Imagens são
+aplicadas sobre o conteúdo para funcionar também em PDFs digitalizados. Imagens maiores que
+25 milhões de pixels são recusadas. Alterar um PDF pode invalidar assinaturas digitais.
+
 ## Menu e manutenção
 
 - **Montar documento** é a primeira opção e a tela inicial. As outras seguem na ordem anterior;
@@ -59,7 +67,9 @@ servidor. As demais telas continuam com 200 MB.
 | `montar_documento/ui.py` | tela; único lugar com `st.session_state` (chaves `md_*`) | sim | não |
 
 `app.py` ganhou a opção "Montar documento" (primeira do menu, import lazy) e a chamada
-`traduzir_uploaders()`. Nos `menu_*.py` só mudou a linha de import do PyMuPDF; a lógica é a mesma.
+`traduzir_uploaders()`. Os uploaders têm chaves exclusivas por ferramenta, para não reutilizar
+arquivos de outra tela. As telas têm ajuda de entrada/saída e cuidados; a lógica das ferramentas
+antigas foi preservada, com a adição de imagens à marca d'água.
 
 ### Dependências de sistema (`packages.txt`)
 

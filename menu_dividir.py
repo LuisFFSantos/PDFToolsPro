@@ -28,11 +28,15 @@ def exibir_menu_dividir(coluna):
 
         Separe um PDF em múltiplos arquivos menores.
         """)
+        st.caption(
+            "O que faz: separa um PDF por quantidade de páginas, intervalos ou página a página. Entrada: PDF sem senha e modo de divisão. Saída: ZIP com os PDFs separados. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF...",
             type="pdf",
             accept_multiple_files=False,
+            key="dividir_upload_pdf",
         )
 
         if not arquivo_pdf:

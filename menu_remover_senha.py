@@ -12,11 +12,15 @@ def exibir_menu_remover_senha(coluna):
 
         Desbloqueie um PDF protegido por senha.
         """)
+        st.caption(
+            "O que faz: remove a proteção de abertura de um PDF autorizado. Entrada: PDF protegido e senha atual; não recupera senhas desconhecidas. Saída: PDF sem senha. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF protegido...",
             type="pdf",
             accept_multiple_files=False,
+            key="remover_senha_upload_pdf",
         )
 
         desativado = arquivo_pdf is None

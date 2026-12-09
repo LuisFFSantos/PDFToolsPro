@@ -47,11 +47,15 @@ def exibir_menu_organizar(coluna):
 
         Visualize e configure cada página: gire, exclua, reordene ou insira novas páginas.
         """)
+        st.caption(
+            "O que faz: gira, exclui e reordena páginas; permite inserir outro PDF. Entrada: PDF sem senha e, opcionalmente, outro PDF sem senha para inserir. Saída: PDF organizado. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF...",
             type="pdf",
             accept_multiple_files=False,
+            key="organizar_upload_pdf",
         )
 
         if not arquivo_pdf:
@@ -137,7 +141,7 @@ def exibir_menu_organizar(coluna):
             label="Selecione o PDF a inserir...",
             type="pdf",
             accept_multiple_files=False,
-            key="pdf_inserir",
+            key="organizar_upload_inserir",
         )
 
         posicao_insercao: int | None = None

@@ -15,11 +15,15 @@ def exibir_menu_imagens(coluna):
         
         Selecione as imagens para gerar um PDf com elas:
         """)
+        st.caption(
+            "O que faz: converte imagens em páginas A4 de um documento. Entrada: imagens PNG, JPG ou JPEG na ordem desejada. Saída: um PDF com as imagens."
+        )
 
         imagens = st.file_uploader(
             label='Selecione as imagens que irão para o arquivo PDF...',
             type=['png', 'jpg', 'jpeg'],
             accept_multiple_files=True,
+            key="imagens_upload_imagens",
         )
         if imagens:
             botoes_desativados = False

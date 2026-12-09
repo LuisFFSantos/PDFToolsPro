@@ -11,11 +11,15 @@ def exibir_menu_pdf_imagens(coluna):
 
         Exporte as páginas do PDF como imagens PNG ou JPEG compactadas em um ZIP.
         """)
+        st.caption(
+            "O que faz: exporta cada página como imagem. Entrada: PDF, formato PNG ou JPEG e resolução em DPI. Saída: ZIP com as imagens; assinaturas digitais não são transferidas para as imagens."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF...",
             type="pdf",
             accept_multiple_files=False,
+            key="pdf_imagens_upload_pdf",
         )
 
         desativado = arquivo_pdf is None

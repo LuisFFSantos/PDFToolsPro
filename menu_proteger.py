@@ -15,11 +15,15 @@ def exibir_menu_proteger(coluna):
 
         Adicione uma senha de abertura ao seu PDF.
         """)
+        st.caption(
+            "O que faz: adiciona uma senha de abertura. Entrada: PDF sem senha e nova senha de pelo menos 6 caracteres, com confirmação. Saída: PDF protegido por senha. Guarde a senha em local seguro. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivo_pdf = st.file_uploader(
             label="Selecione o arquivo PDF...",
             type="pdf",
             accept_multiple_files=False,
+            key="proteger_upload_pdf",
         )
 
         desativado = arquivo_pdf is None

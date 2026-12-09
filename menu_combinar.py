@@ -11,11 +11,15 @@ def exibir_menu_combinar(coluna):
         
         Selecione dois ou mais arquivos PDF para combinar:
         """)
+        st.caption(
+            "O que faz: reúne PDFs em um único documento, na ordem enviada. Entrada: dois ou mais PDFs sem senha. Saída: PDF combinado. Alterações invalidam assinaturas digitais; assine o PDF final após editar."
+        )
 
         arquivos_pdf = st.file_uploader(
             label='Selecione os arquivos PDF para combinar...',
             type='pdf',
             accept_multiple_files=True,
+            key="combinar_upload_pdf",
         )
         if arquivos_pdf:
             botoes_desativados = False
