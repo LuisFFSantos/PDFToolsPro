@@ -119,6 +119,10 @@ def _secao_entrada(ws: Workspace):
         "Arquivos Word são convertidos em PDF aqui mesmo no servidor do app (LibreOffice), "
         "sem login e sem envio a serviços externos."
     )
+    st.caption(
+        "SharePoint/OneDrive: selecione o arquivo na pasta sincronizada do computador "
+        "ou baixe-o antes de enviar. Esta tela não acessa o SharePoint diretamente."
+    )
 
 
 def _secao_word(ws: Workspace):
@@ -157,6 +161,28 @@ def _secao_word(ws: Workspace):
                 st.error(str(exc))
             except PdfValidationError as exc:
                 st.error(str(exc))
+
+
+def _secao_anexos(ws: Workspace):
+    if not ws.documents:
+        return
+    st.markdown("### Anexar assinatura ou outro PDF (opcional)")
+    st.caption(
+        "Quer apenas converter? Use 'Baixar PDF convertido' abaixo. "
+        "Para concluir o protocolo com a assinatura, adicione o PDF aqui: "
+        "as páginas entram no final e podem ser organizadas logo abaixo, sem trocar de tela."
+    )
+    files = st.file_uploader(
+        "PDF da assinatura ou outros anexos",
+        type=["pdf"],
+        accept_multiple_files=True,
+        key=f"md_append_{st.session_state['md_uploader_nonce']}",
+    )
+    _ingest_uploads(ws, files)
+    st.caption(
+        "Unir PDFs não preserva a validade de assinaturas digitais criptográficas. "
+        "Se necessário, assine digitalmente o documento final após a montagem."
+    )
 
 
 def _secao_documentos(ws: Workspace):
@@ -293,6 +319,7 @@ def exibir_menu_montar_documento(coluna):
         ss, ws = _state()
         _secao_entrada(ws)
         _secao_word(ws)
+        _secao_anexos(ws)
         _secao_documentos(ws)
         _secao_paginas(ws)
         _secao_saida(ws)

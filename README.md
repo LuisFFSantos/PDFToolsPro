@@ -17,8 +17,17 @@ Uma única tela para:
 1. Enviar vários **PDF / DOC / DOCX** locais.
 2. Converter **Word → PDF** no próprio servidor do app com **LibreOffice headless**
    (sem login, sem Microsoft, sem envio a serviços externos).
-3. Organizar todas as páginas: girar, remover, mover ↑/↓ ou arrastar; remover documentos.
-4. Gerar e baixar um PDF final (também serve para "só converter Word").
+3. Opcionalmente, usar o campo **PDF da assinatura ou outros anexos** após a conversão.
+   O anexo entra no final, sem baixar o PDF intermediário nem trocar de aba.
+4. Organizar todas as páginas: girar, remover, mover ↑/↓ ou arrastar; remover documentos.
+5. Gerar e baixar um PDF final. Para apenas converter Word, usar **Baixar PDF convertido**
+   no documento de origem; esse download não é alterado pelas operações da montagem.
+
+**SharePoint/OneDrive:** o seletor aceita arquivos de pastas sincronizadas no computador ou
+baixados previamente. Não há navegação direta no SharePoint, integração Graph nem login Microsoft.
+
+**Assinaturas digitais:** juntar páginas não preserva a validade de assinaturas criptográficas
+presentes nos PDFs de origem. Quando aplicável, assinar digitalmente o PDF final após a montagem.
 
 ### Arquitetura
 
@@ -71,4 +80,7 @@ python -m pytest -q
 - `tests/test_converter.py`: validações e erros com `soffice` falso; conversão **real** com
   LibreOffice (pulada se não estiver instalado; o CI instala `packages.txt`).
 - `tests/test_ui_smoke.py`, `tests/test_ui_flows.py`: Streamlit AppTest (menus antigos, nova tela,
-  ações, conversão Word com conversor mockado).
+  ações, conversão isolada e protocolo Word → PDF → anexo de assinatura → montagem).
+  O fluxo integrado também usa LibreOffice real quando disponível; a organização testa
+  rotação, mudança de ordem, exclusão, ausência de duplicatas e invalidação do resultado.
+  AppTest simula uploads e não executa os componentes JS; validar arquivos reais no app de teste.
