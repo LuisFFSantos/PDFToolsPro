@@ -106,6 +106,16 @@ def test_screen_needs_no_login_and_accepts_pdf_and_word():
     assert up.proto.multiple_files is True
 
 
+def test_sharepoint_note_explains_onedrive_shortcut_and_no_link_field():
+    at = _app()
+    assert not at.exception
+    text = _texts(at)
+    assert "Adicionar atalho ao OneDrive" in text
+    assert "Selecionar arquivos" in text
+    assert not [t for t in at.text_input if "link" in t.label.lower()]
+    assert not [b for b in at.button if b.key == "md_link_add"]
+
+
 def test_screen_has_no_password_or_token_inputs():
     at = _app()
     assert not at.exception

@@ -10,7 +10,6 @@ import uuid
 import streamlit as st
 
 from montar_documento import converter as md_conv
-from montar_documento import sharepoint_link as md_link
 from montar_documento.engine import (
     MB,
     PdfValidationError,
@@ -24,7 +23,6 @@ SORTABLE_MAX_PAGES = 200
 _ORIGINS = {
     "local": "PDF local",
     "word-local": "Word → PDF",
-    "sharepoint-link": "SharePoint (link)",
 }
 
 
@@ -107,31 +105,6 @@ def _ingest_uploads(ws: Workspace, files):
             st.error(f"'{f.name}': tipo não suportado. Use PDF, DOC ou DOCX.")
 
 
-def _cb_add_link():
-    """Baixa o link no clique; mensagem fica em md_link_msg para o próximo render."""
-    ss = st.session_state
-    url = (ss.get("md_link_url") or "").strip()
-    ws = ss["md_workspace"]
-    max_bytes = max(ws.limits.max_file_bytes, md_conv.MAX_WORD_BYTES)
-    try:
-        shared = md_link.download_shared_file(url, max_bytes=max_bytes)
-        if shared.kind == "pdf":
-            ws.add_pdf(shared.name, shared.data, origin="sharepoint-link")
-            msg = f"'{shared.name}' adicionado do SharePoint."
-        else:
-            if len(shared.data) > md_conv.MAX_WORD_BYTES:
-                raise md_link.SharePointLinkError(
-                    f"'{shared.name}' tem {len(shared.data) / MB:.1f} MB; a conversão Word→PDF aceita até "
-                    f"{md_conv.MAX_WORD_BYTES // MB} MB."
-                )
-            ss["md_pending_word"].append({"pid": uuid.uuid4().hex, "name": shared.name, "data": shared.data})
-            msg = f"'{shared.name}' baixado do SharePoint. Converta abaixo para PDF."
-        ss["md_link_msg"] = ("success", msg)
-        ss["md_link_url"] = ""
-    except (md_link.SharePointLinkError, PdfValidationError) as exc:
-        ss["md_link_msg"] = ("error", str(exc))
-
-
 def _secao_entrada(ws: Workspace):
     ss = st.session_state
     st.markdown("### 1. Adicionar arquivos")
@@ -146,21 +119,11 @@ def _secao_entrada(ws: Workspace):
         "Arquivos Word são convertidos em PDF aqui mesmo no servidor do app (LibreOffice), "
         "sem login e sem envio a serviços externos."
     )
-
-    c1, c2 = st.columns([5, 2], vertical_alignment="bottom")
-    c1.text_input(
-        "Ou cole o link do arquivo no SharePoint",
-        key="md_link_url",
-        placeholder="https://empresa.sharepoint.com/:w:/s/...",
-    )
-    c2.button("Adicionar do link", key="md_link_add", on_click=_cb_add_link, use_container_width=True)
-    msg = ss.pop("md_link_msg", None)
-    if msg:
-        (st.success if msg[0] == "success" else st.error)(msg[1])
-    st.caption(
-        "Funciona com links 'Qualquer pessoa com o link' (SharePoint → Compartilhar → Copiar link), "
-        "se a empresa permitir esse tipo. Links restritos à empresa pedem login: nesse caso, "
-        "baixe o arquivo ou use a pasta sincronizada no computador."
+    st.info(
+        "**Arquivos do SharePoint:** no SharePoint, abra a pasta e clique em "
+        "**Adicionar atalho ao OneDrive** (só uma vez). A pasta passa a aparecer no "
+        "Explorador de Arquivos, dentro do OneDrive. Depois, clique em **Selecionar arquivos** "
+        "acima e escolha o documento direto nessa pasta, sem precisar baixá-lo."
     )
 
 
