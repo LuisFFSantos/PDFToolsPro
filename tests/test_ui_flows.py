@@ -124,7 +124,18 @@ def test_protocol_signature_flow_in_same_screen(monkeypatch):
     signature = ws.pages[-1].uid
     _btn(at, f"md_rot_r_{signature}").click().run()
     assert at.session_state["md_output"] is None
-    _btn(at, f"md_up_{signature}").click().run()
+    import streamlit_sortables
+    moved = False
+
+    def drag(items, **kwargs):
+        nonlocal moved
+        if kwargs['key'].startswith('md_sort_') and not moved:
+            moved = True
+            return [items[0], items[2], items[1]]
+        return items
+
+    monkeypatch.setattr(streamlit_sortables, 'sort_items', drag)
+    at.run()
     _btn(at, "md_build").click().run()
     out = at.session_state["md_output"]["data"]
     assert widths_of(out) == [123, 789, 456]

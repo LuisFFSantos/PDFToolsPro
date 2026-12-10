@@ -130,14 +130,25 @@ def _ws():
     return ws
 
 
-def test_rotate_remove_and_move_buttons_act_on_unique_ids():
+def test_rotate_remove_and_drag_act_on_unique_ids(monkeypatch):
     ws = _ws()
     a0, a1, b0 = [p.uid for p in ws.pages]
     at = _app(ws)
     assert not at.exception
     _button(at, f"md_rot_r_{b0}").click().run()
     _button(at, f"md_del_{a0}").click().run()
-    _button(at, f"md_up_{b0}").click().run()
+    import streamlit_sortables
+    moved = False
+
+    def drag(items, **kwargs):
+        nonlocal moved
+        if kwargs['key'].startswith('md_sort_') and not moved:
+            moved = True
+            return list(reversed(items))
+        return items
+
+    monkeypatch.setattr(streamlit_sortables, 'sort_items', drag)
+    at.run()
     assert not at.exception
     ws2 = at.session_state["md_workspace"]
     assert [p.uid for p in ws2.pages] == [b0, a1]

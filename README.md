@@ -19,9 +19,17 @@ Uma única tela para:
    (sem login, sem Microsoft, sem envio a serviços externos).
 3. Opcionalmente, usar o campo **PDF da assinatura ou outros anexos** após a conversão.
    O anexo entra no final, sem baixar o PDF intermediário nem trocar de aba.
-4. Organizar todas as páginas: girar, remover, mover ↑/↓ ou arrastar; remover documentos.
+4. Arrastar documentos completos (as páginas acompanham o movimento na ordem interna atual).
+   Se houver páginas intercaladas, arrastar documentos volta a reuni-las por documento.
+   Arrastar páginas individualmente em cards horizontais; girar/remover páginas e remover documentos.
+   A tela não usa mais setas para subir/descer.
 5. Gerar e baixar um PDF final. Para apenas converter Word, usar **Baixar PDF convertido**
    no documento de origem; esse download não é alterado pelas operações da montagem.
+6. Opcionalmente marcar **Gerar em preto e branco**: converte todo o PDF final para tons de cinza
+   (texto, vetores, imagens e Word convertido), sem rasterizar o texto. Desmarcado por padrão,
+   preserva as cores. Comentários e campos são achatados somente nessa saída para incluir suas
+   aparências na conversão. Originais e o download individual do Word não mudam.
+   Trocar essa opção ou organizar páginas invalida o download anterior; gere novamente.
 
 **SharePoint:** no SharePoint, abrir a pasta e clicar em **Adicionar atalho ao OneDrive**
 (uma vez por pessoa). A pasta aparece no Explorador de Arquivos, dentro do OneDrive, e o botão
