@@ -163,6 +163,17 @@ class Workspace:
         self.pages = [current[u] for u in uids]
         self._bump()
 
+    def set_document_order(self, doc_ids: list[str]) -> None:
+        """Group documents in the requested order, retaining each current page order."""
+        if len(doc_ids) != len(self.documents) or set(doc_ids) != set(self.documents):
+            raise ValueError("A nova ordem deve conter exatamente os documentos atuais, sem repetição.")
+        grouped = {doc_id: [] for doc_id in doc_ids}
+        for page in self.pages:
+            grouped[page.doc_id].append(page)
+        self.pages = [page for doc_id in doc_ids for page in grouped[doc_id]]
+        self.documents = {doc_id: self.documents[doc_id] for doc_id in doc_ids}
+        self._bump()
+
     def clear(self) -> None:
         self.documents.clear()
         self.pages = []
@@ -174,7 +185,7 @@ class Workspace:
         pos = self._find(page.uid) + 1
         return f"{pos}. {doc.name} · pág. {page.page_index + 1} · #{page.uid[:6]}"
 
-    def build_pdf(self) -> bytes:
+    def build_pdf(self, *, grayscale: bool = False) -> bytes:
         if not self.pages:
             raise ValueError("Nenhuma página para montar.")
         readers = {
@@ -185,7 +196,16 @@ class Workspace:
             added = writer.add_page(readers[item.doc_id].pages[item.page_index])
             if item.rotation:
                 added.rotate(item.rotation)
-        return pegar_dados_pdf(writer)
+        data = pegar_dados_pdf(writer)
+        if not grayscale:
+            return data
+        import pymupdf as fitz
+
+        with fitz.open(stream=data, filetype="pdf") as pdf:
+            # Bake annotation/widget appearances before recoloring, including stamps.
+            pdf.bake()
+            pdf.recolor(components=1)
+            return pdf.tobytes(garbage=4, deflate=True)
 
 
 def render_thumbnail(data: bytes, page_index: int, rotation: int = 0, zoom: float = 0.25) -> bytes | None:

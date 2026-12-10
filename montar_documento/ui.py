@@ -20,7 +20,6 @@ from montar_documento.engine import (
 from montar_documento.textos import LABEL_ANEXOS, LABEL_ENTRADA
 
 GRID_BLOCK = 24
-SORTABLE_MAX_PAGES = 200
 _ORIGINS = {
     "local": "PDF local",
     "word-local": "Word → PDF",
@@ -51,10 +50,6 @@ def _safe(fn, *args):
 
 def _cb_rotate(uid, delta):
     _safe(st.session_state["md_workspace"].rotate_page, uid, delta)
-
-
-def _cb_move(uid, offset):
-    _safe(st.session_state["md_workspace"].move_page, uid, offset)
 
 
 def _cb_remove_page(uid):
@@ -197,6 +192,12 @@ def _secao_documentos(ws: Workspace):
         f"{len(ws.pages)}/{lim.max_total_pages} páginas · {ws.total_bytes / MB:.1f}/{lim.max_total_bytes / MB:.0f} MB · "
         f"{len(ws.documents)}/{lim.max_documents} documentos"
     )
+    st.caption(
+        "Arraste os documentos completos para definir a ordem. As páginas de cada documento "
+        "acompanham o movimento na sua ordem atual. Se páginas estiverem intercaladas, "
+        "elas serão reunidas por documento ao arrastar."
+    )
+    _sortable_documents(ws)
     for doc in list(ws.documents.values()):
         n = sum(1 for p in ws.pages if p.doc_id == doc.doc_id)
         c1, c2, c3 = st.columns([5, 2, 2])
@@ -218,6 +219,8 @@ def _secao_paginas(ws: Workspace):
         st.caption("Adicione PDFs ou converta arquivos Word para organizar as páginas aqui.")
         return
 
+    st.caption("Arraste os cards para reordenar páginas, inclusive entre documentos.")
+    _sortable(ws)
     total = len(ws.pages)
     start = 0
     if total > GRID_BLOCK:
@@ -233,7 +236,7 @@ def _secao_paginas(ws: Workspace):
     for pos in range(start, min(start + GRID_BLOCK, total)):
         page = ws.pages[pos]
         doc = ws.documents[page.doc_id]
-        cols = st.columns([2, 5, 1, 1, 1, 1, 1], vertical_alignment="center")
+        cols = st.columns([2, 5, 1, 1, 1], vertical_alignment="center")
         if show_thumbs:
             src = render_thumbnail(doc.data, page.page_index, page.rotation, zoom=0.2)
             if src:
@@ -247,31 +250,29 @@ def _secao_paginas(ws: Workspace):
                        on_click=_cb_rotate, args=(u, -90))
         cols[3].button(":material/rotate_right:", key=f"md_rot_r_{u}", help="Girar 90° horário",
                        on_click=_cb_rotate, args=(u, 90))
-        cols[4].button(":material/arrow_upward:", key=f"md_up_{u}", help="Mover para cima",
-                       on_click=_cb_move, args=(u, -1), disabled=pos == 0)
-        cols[5].button(
-            ":material/arrow_downward:", key=f"md_down_{u}", help="Mover para baixo",
-            on_click=_cb_move, args=(u, 1), disabled=pos == total - 1,
-        )
-        cols[6].button(":material/delete:", key=f"md_del_{u}", help="Remover página",
+        cols[4].button(":material/delete:", key=f"md_del_{u}", help="Remover página",
                        on_click=_cb_remove_page, args=(u,))
 
-    if total <= SORTABLE_MAX_PAGES:
-        with st.expander("Reordenar arrastando (todas as páginas)"):
-            _sortable(ws)
-    else:
-        st.caption(f"Arrastar para reordenar fica disponível até {SORTABLE_MAX_PAGES} páginas; use ↑/↓.")
+def _sortable_documents(ws: Workspace):
+    from streamlit_sortables import sort_items
+
+    labels = [f"{i}. {doc.name} · #{doc.doc_id}" for i, doc in enumerate(ws.documents.values(), 1)]
+    by_label = dict(zip(labels, ws.documents))
+    result = sort_items(labels, direction="vertical", key=f"md_docs_sort_{ws.version}")
+    if isinstance(result, list) and result != labels and sorted(result) == sorted(labels):
+        ws.set_document_order([by_label[label] for label in result])
+        st.rerun()
 
 
 def _sortable(ws: Workspace):
     try:
         from streamlit_sortables import sort_items
     except Exception:
-        st.caption("Componente de arrastar indisponível; use ↑/↓.")
+        st.caption("Componente de arrastar indisponível. Recarregue a página ou contate o responsável pelo app.")
         return
     labels = [ws.page_label(p) for p in ws.pages]
     by_label = {label: p.uid for label, p in zip(labels, ws.pages)}
-    result = sort_items(labels, direction="vertical", key=f"md_sort_{ws.version}")
+    result = sort_items(labels, direction="horizontal", key=f"md_sort_{ws.version}")
     if isinstance(result, list) and result != labels and sorted(result) == sorted(labels):
         ws.set_order([by_label[label] for label in result])
         st.rerun()
@@ -280,16 +281,25 @@ def _sortable(ws: Workspace):
 def _secao_saida(ws: Workspace):
     ss = st.session_state
     out = ss.get("md_output")
-    if out is not None and out.get("version") != ws.version:
-        ss["md_output"] = out = None  # qualquer mudança invalida a saída
-
     st.markdown("### 3. Gerar documento")
+    grayscale = st.checkbox("Gerar em preto e branco", value=False, key="md_grayscale")
+    st.caption(
+        "Aplica tons de cinza a todo o PDF final, inclusive imagens e Word convertido. "
+        "Desmarcado, mantém as cores originais. Os arquivos de origem e o download "
+        "individual do Word convertido não mudam. Na saída em cinza, comentários e "
+        "campos passam a fazer parte da página e deixam de ser editáveis."
+    )
+    if out is not None and (
+        out.get("version") != ws.version or out.get("grayscale", False) != grayscale
+    ):
+        ss["md_output"] = out = None
+
     nome = st.text_input("Nome do arquivo de saída", value="documento_montado", key="md_output_name")
     if st.button("Gerar PDF", key="md_build", type="primary", disabled=not ws.pages, use_container_width=True):
         try:
             with st.spinner("Montando PDF..."):
-                data = ws.build_pdf()
-            ss["md_output"] = out = {"version": ws.version, "data": data, "name": sanitize_output_name(nome)}
+                data = ws.build_pdf(grayscale=grayscale)
+            ss["md_output"] = out = {"version": ws.version, "grayscale": grayscale, "data": data, "name": sanitize_output_name(nome)}
         except Exception as exc:  # pypdf pode falhar em PDFs exóticos
             st.error(f"Não foi possível montar o PDF ({type(exc).__name__}).")
 
