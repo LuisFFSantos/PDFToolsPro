@@ -18,3 +18,16 @@ jobs:
       - run: sudo apt-get update && xargs -a packages.txt sudo apt-get install -y --no-install-recommends
       - run: pip install -r requirements.txt -r requirements-dev.txt
       - run: python -m pytest -q
+  pytest-bookworm:
+    runs-on: ubuntu-latest
+    container: python:3.12-slim-bookworm
+    timeout-minutes: 15
+    env:
+      PDFTOOLS_EXPECT_LEGACY_OVERFLOW: "1"
+    steps:
+      - uses: actions/checkout@v4
+      # Replay the pagination defect against LibreOffice 7.4 as well as the
+      # newer Ubuntu engine above. Node exercises localization JavaScript too.
+      - run: apt-get update && apt-get install -y --no-install-recommends nodejs && xargs -a packages.txt apt-get install -y --no-install-recommends
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest -q
