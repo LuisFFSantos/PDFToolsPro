@@ -15,6 +15,8 @@ import threading
 import zipfile
 from pathlib import Path
 
+from montar_documento.word_layout import prepare_docx_section_spacing
+
 WORD_EXTS = (".doc", ".docx")
 MAX_WORD_BYTES = 20 * 1024 * 1024
 DEFAULT_TIMEOUT = 180
@@ -103,8 +105,11 @@ def _kill_group(proc: subprocess.Popen) -> None:
         pass
 
 
-def convert_word_to_pdf(filename: str, data: bytes, timeout: int = DEFAULT_TIMEOUT) -> bytes:
-    """Converte bytes de um .doc/.docx em bytes de PDF."""
+def convert_word_to_pdf(
+    filename: str, data: bytes, timeout: int = DEFAULT_TIMEOUT, *,
+    adjust_section_spacing: bool = False,
+) -> bytes:
+    """Convert Word to PDF; the optional DOCX workaround never changes originals."""
     ext = Path(filename).suffix.lower()
     if ext not in WORD_EXTS:
         raise ConversionError("Apenas arquivos .doc e .docx podem ser convertidos.")
@@ -127,7 +132,11 @@ def convert_word_to_pdf(filename: str, data: bytes, timeout: int = DEFAULT_TIMEO
     with _LOCK, tempfile.TemporaryDirectory(prefix="pdftools-word-") as tmp:
         tmpdir = Path(tmp)
         src = tmpdir / f"entrada{ext}"  # nome neutro: evita problemas com acentos/espaços
-        src.write_bytes(data)
+        if adjust_section_spacing and ext == ".docx":
+            prepared, _ = prepare_docx_section_spacing(data)
+        else:
+            prepared = data
+        src.write_bytes(prepared)
         profile = _profile_dir().as_uri()
         cmd = [
             soffice,

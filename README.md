@@ -107,7 +107,20 @@ PDFs protegidos por senha/criptografia, corrompidos ou sem páginas são recusad
 O LibreOffice converte bem documentos comuns (texto, títulos, tabelas, imagens, cabeçalho e
 rodapé). Podem ocorrer diferenças em relação ao "Salvar como PDF" do Word em caixas de texto,
 SmartArt, sumários/campos, controles de conteúdo, equações e fontes não instaladas no servidor.
-Valide com documentos reais.
+Valide com documentos reais. Não há garantia de paginação idêntica para qualquer Word;
+para máxima fidelidade, exporte o PDF no próprio Word e envie esse PDF para montar.
+
+**Ajustar páginas extras por espaçamento (DOCX)** é uma opção desmarcada por padrão,
+mostrada quando há DOCX aguardando conversão. Use somente se a conversão normal criar
+páginas extras: o ajuste reduz o espaçamento de parágrafos realmente vazios no corpo,
+imediatamente antes de parágrafos vazios com quebra de seção de próxima página.
+Não remove páginas, não altera textos/tabelas nem regrava o Word original. As definições
+de seção e todas as outras partes do DOCX permanecem intactas. Pode mudar espaços
+intencionais: confira o PDF convertido antes de anexar outros documentos. Para comparar,
+desmarque a opção e envie o Word novamente. DOC segue pela conversão normal.
+Documentos sem o padrão elegível, assinados em OOXML, malformados ou acima dos limites
+internos de inspeção seguem sem ajuste. A conversão normal continua passando os bytes
+originais ao LibreOffice quando a opção está desmarcada.
 
 ### Testes
 
