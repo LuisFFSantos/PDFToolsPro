@@ -138,9 +138,27 @@ def _secao_word(ws: Workspace):
     if not available:
         st.warning("Conversor de Word indisponível neste servidor (LibreOffice não instalado).")
     st.caption(
-        "A conversão usa o LibreOffice. Documentos com layout complexo (caixas de texto, SmartArt, "
-        "sumário automático) podem ter pequenas diferenças em relação ao Word; confira o PDF."
+        "A conversão usa o LibreOffice e pode alterar fontes, tabelas e paginação em relação ao Word. "
+        "Confira o PDF. Para máxima fidelidade, exporte o PDF no próprio Word e envie esse PDF para montar."
     )
+    adjust_spacing = False
+    if any(w["name"].lower().endswith(".docx") for w in pending):
+        adjust_spacing = st.checkbox(
+            "Ajustar páginas extras por espaçamento (DOCX)",
+            value=False,
+            key="md_adjust_section_spacing",
+            help=(
+                "Opcional: reduz apenas parágrafos vazios com espaço antes, imediatamente antes de "
+                "quebras de seção de próxima página. Não apaga páginas, textos ou tabelas e não modifica "
+                "o Word original. Pode alterar espaços intencionais; use somente se aparecerem páginas extras."
+            ),
+        )
+        if adjust_spacing:
+            st.warning(
+                "Ajuste de compatibilidade ativado apenas para DOCX. Pode mudar espaços intencionais. "
+                "Confira o PDF convertido antes de anexar outros documentos. Para comparar, desmarque "
+                "a opção e envie o Word novamente. Arquivos DOC seguem sem esse ajuste."
+            )
     if st.button(
         "Converter Word para PDF",
         key="md_convert_word",
@@ -151,7 +169,8 @@ def _secao_word(ws: Workspace):
         for n, w in enumerate(list(pending), start=1):
             try:
                 with st.spinner(f"Convertendo '{w['name']}' ({n}/{total})..."):
-                    pdf = md_conv.convert_word_to_pdf(w["name"], w["data"])
+                    options = {"adjust_section_spacing": True} if adjust_spacing else {}
+                    pdf = md_conv.convert_word_to_pdf(w["name"], w["data"], **options)
                 ws.add_pdf(md_conv.pdf_name(w["name"]), pdf, origin="word-local")
                 _cb_remove_word(w["pid"])
                 st.success(f"'{w['name']}' convertido.")
