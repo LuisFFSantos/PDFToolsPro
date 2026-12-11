@@ -125,6 +125,28 @@ def test_preserves_prefixes_and_unmodified_xml_bytes():
         ET.fromstring(changed)
 
 
+def test_many_patches_are_applied_in_linear_time():
+    import time
+    pair = ('<w:p><w:pPr><w:spacing w:before="1"/></w:pPr></w:p>'
+            '<w:p><w:pPr><w:sectPr/></w:pPr></w:p>')
+    data = docx(pair * 30_000)
+    start = time.monotonic()
+    prepared, count = prepare(data)
+    elapsed = time.monotonic() - start
+    assert count == 30_000 and prepared != data
+    assert elapsed < 8, f'Quadratic XML patching: {elapsed:.2f}s'
+
+
+@pytest.mark.parametrize('kind', ['origin', 'signature'])
+def test_skips_signature_relationships_outside_standard_directory(kind):
+    relationship_type = 'http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/' + kind
+    relationships = ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                     '<Relationship Id="sig" Type="'+relationship_type+'" Target="signatures/origin.sigs"/>'
+                     '</Relationships>').encode()
+    data = docx(SPACER+SECTION, {'_rels/.rels':relationships, 'signatures/origin.sigs':b'<signed/>'})
+    assert prepare(data) == (data, 0)
+
+
 def test_skips_signed_ooxml_packages():
     data=docx(SPACER+SECTION, {'_xmlsignatures/sig1.xml':b'<signature/>'})
     assert prepare(data)==(data,0)

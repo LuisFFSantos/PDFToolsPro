@@ -80,6 +80,51 @@ def _empty_paragraph(paragraph: ET.Element, *, section: bool = False) -> ET.Elem
     return properties
 
 
+def _has_package_signatures(archive: zipfile.ZipFile) -> bool:
+    """Detect OPC signatures by relationship TYPE, never by target directory.
+
+    Invalid/oversized relationship XML fails closed: leave that DOCX untouched.
+    Parsing is bounded, does not build a tree, and forbids DTDs/entities.
+    """
+    rel_ns = 'http://schemas.openxmlformats.org/package/2006/relationships}'
+    sig_prefix = 'http://schemas.openxmlformats.org/package/2006/relationships/digital-signature/'
+    total = 0
+    for item in archive.infolist():
+        if not item.filename.lower().endswith('.rels'):
+            continue
+        total += item.file_size
+        if item.file_size > 256 * 1024 or total > 2 * 1024 * 1024:
+            return True
+        parser = expat.ParserCreate(namespace_separator='}')
+        signed = False
+        nodes = 0
+
+        def start(name, attrs):
+            nonlocal signed, nodes
+            nodes += 1
+            if nodes > 4096:
+                raise ValueError('Relationship complexity limit')
+            if nodes == 1 and name != rel_ns + 'Relationships':
+                raise ValueError('Unsupported relationships root')
+            if name == rel_ns + 'Relationship' and attrs.get('Type', '').startswith(sig_prefix):
+                signed = True
+
+        def forbidden(*args):
+            raise ValueError('DTD/entities are not supported')
+
+        parser.StartElementHandler = start
+        parser.StartDoctypeDeclHandler = forbidden
+        parser.EntityDeclHandler = forbidden
+        parser.ExternalEntityRefHandler = forbidden
+        try:
+            parser.Parse(archive.read(item), True)
+        except (expat.ExpatError, ValueError):
+            return True
+        if signed:
+            return True
+    return False
+
+
 def prepare_docx_section_spacing(data: bytes) -> tuple[bytes, int]:
     """Prepare a COPY, only on explicit request; unsupported input is a no-op.
 
@@ -98,6 +143,8 @@ def prepare_docx_section_spacing(data: bytes) -> tuple[bytes, int]:
                     or sum(item.file_size for item in infos) > _MAX_EXPANDED
                     or any(item.flag_bits & 1 for item in infos)
                     or archive.getinfo('word/document.xml').file_size > _MAX_XML):
+                return data, 0
+            if _has_package_signatures(archive):
                 return data, 0
             xml = archive.read('word/document.xml')
             # Skip UTF-16 and other encodings instead of changing their bytes.
@@ -159,9 +206,13 @@ def prepare_docx_section_spacing(data: bytes) -> tuple[bytes, int]:
                 patches.append((start, stop, replacement))
             if not patches:
                 return data, 0
-            changed = xml
-            for start, stop, replacement in reversed(patches):
-                changed = changed[:start] + replacement + changed[stop:]
+            chunks = []
+            cursor = 0
+            for start, stop, replacement in patches:
+                chunks.extend((xml[cursor:start], replacement))
+                cursor = stop
+            chunks.append(xml[cursor:])
+            changed = b''.join(chunks)
             # Fail closed if our surgical replacement does not parse.
             ET.fromstring(changed)
             output = io.BytesIO()
