@@ -248,6 +248,7 @@ def test_ui_clear_resets_spacing_option(monkeypatch):
     monkeypatch.setattr(converter, 'is_available', lambda: True)
     at = AppTest.from_file(str(Path(__file__).parent/'apps'/'montar_app.py'))
     at.session_state['md_pending_word'] = [{'pid':'a', 'name':'a.docx', 'data':docx(SPACER+SECTION)}]
+    at.session_state['md_word_route'] = 'Converter com LibreOffice (pode alterar layout)'
     at.run()
     at.checkbox(key='md_adjust_section_spacing').check().run()
     next(b for b in at.button if b.key=='md_clear').click().run()
@@ -263,11 +264,13 @@ def test_ui_spacing_option_is_off_by_default_and_is_forwarded(monkeypatch):
     monkeypatch.setattr(converter,'convert_word_to_pdf',lambda *a,**kw:(calls.append(kw) or make_pdf([123])))
     at=AppTest.from_file(str(Path(__file__).parent/'apps'/'montar_app.py'))
     at.session_state['md_pending_word']=[{'pid':'a','name':'test.docx','data':docx(SPACER+SECTION)}]
+    at.session_state['md_word_route'] = 'Converter com LibreOffice (pode alterar layout)'
     at.run()
     option=[c for c in at.checkbox if c.key=='md_adjust_section_spacing']
     assert len(option)==1, 'Missing opt-in layout repair control'
     assert option[0].value is False
     option[0].check().run()
+    at.checkbox(key='md_accept_experimental').check().run()
     next(b for b in at.button if b.key=='md_convert_word').click().run()
     assert not at.exception
     assert calls==[{'adjust_section_spacing':True}]

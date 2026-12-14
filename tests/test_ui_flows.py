@@ -33,7 +33,10 @@ def _btn(at, key):
 
 
 def _pending(*names):
-    return {"md_pending_word": [{"pid": f"p{i}", "name": n, "data": b"PK"} for i, n in enumerate(names)]}
+    return {
+        "md_word_route": "Converter com LibreOffice (pode alterar layout)",
+        "md_pending_word": [{"pid": f"p{i}", "name": n, "data": b"PK"} for i, n in enumerate(names)],
+    }
 
 
 def test_word_conversion_adds_pdf_without_login(monkeypatch):

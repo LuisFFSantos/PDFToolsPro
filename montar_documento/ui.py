@@ -134,6 +134,22 @@ def _secao_word(ws: Workspace):
         c1.markdown(f"**{w['name']}** ({len(w['data']) / 1024:.0f} KB)")
         c2.button("Remover", key=f"md_rm_word_{w['pid']}", on_click=_cb_remove_word, args=(w["pid"],))
 
+    route = st.radio(
+        "Como preparar o documento Word?",
+        ["Usar PDF exportado pelo Word (recomendado)",
+         "Converter com LibreOffice (pode alterar layout)"],
+        key="md_word_route",
+    )
+    if route == "Usar PDF exportado pelo Word (recomendado)":
+        st.info(
+            "No Word, use Arquivo → Exportar → Criar PDF/XPS (ou Salvar como → PDF). "
+            "Adicione esse PDF em 'Adicionar arquivos' e os anexos abaixo. "
+            "O DOC/DOCX pendente não será convertido nem incluído na montagem; pode removê-lo da lista. "
+            "O app une as páginas do PDF sem recalcular o layout do Word. "
+            "Para manter a aparência e as cores, deixe 'Gerar em preto e branco' desmarcado."
+        )
+        return
+
     available = md_conv.is_available()
     if not available:
         st.warning("Conversor de Word indisponível neste servidor (LibreOffice não instalado).")
@@ -142,28 +158,35 @@ def _secao_word(ws: Workspace):
         "Confira o PDF. Para máxima fidelidade, exporte o PDF no próprio Word e envie esse PDF para montar."
     )
     adjust_spacing = False
+    accepted = False
     if any(w["name"].lower().endswith(".docx") for w in pending):
-        adjust_spacing = st.checkbox(
-            "Ajustar páginas extras por espaçamento (DOCX)",
-            value=False,
-            key="md_adjust_section_spacing",
-            help=(
-                "Opcional: reduz apenas parágrafos vazios com espaço antes, imediatamente antes de "
-                "quebras de seção de próxima página. Não apaga páginas, textos ou tabelas e não modifica "
-                "o Word original. Pode alterar espaços intencionais; use somente se aparecerem páginas extras."
-            ),
-        )
-        if adjust_spacing:
-            st.warning(
-                "Ajuste de compatibilidade ativado apenas para DOCX. Pode mudar espaços intencionais. "
-                "Confira o PDF convertido antes de anexar outros documentos. Para comparar, desmarque "
-                "a opção e envie o Word novamente. Arquivos DOC seguem sem esse ajuste."
+        with st.expander("Ajuste experimental de compatibilidade DOCX", expanded=False):
+            adjust_spacing = st.checkbox(
+                "Experimental: ajustar páginas extras por espaçamento (DOCX)",
+                value=False,
+                key="md_adjust_section_spacing",
+                help=(
+                    "Reduz parágrafos vazios com espaço antes de quebras de seção de próxima página. "
+                    "Não apaga páginas nem modifica o Word original. Pode deslocar conteúdo e não "
+                    "corrige fontes substituídas ou garante fidelidade ao Word."
+                ),
             )
+            if adjust_spacing:
+                st.warning(
+                    "Ajuste experimental: pode deslocar tabelas e paginação. A contagem de páginas "
+                    "não comprova fidelidade. Para reconverter sem ajuste, baixe antes o resultado "
+                    "para comparação, limpe a sessão (remove também os anexos), envie o Word novamente "
+                    "e deixe esta opção desmarcada. Arquivos DOC seguem sem esse ajuste."
+                )
+                accepted = st.checkbox(
+                    "Entendo que o ajuste é experimental e pode deslocar tabelas e paginação",
+                    value=False, key="md_accept_experimental",
+                )
     if st.button(
         "Converter Word para PDF",
         key="md_convert_word",
         type="primary",
-        disabled=not available,
+        disabled=not available or (adjust_spacing and not accepted),
     ):
         total = len(pending)
         for n, w in enumerate(list(pending), start=1):
@@ -173,7 +196,12 @@ def _secao_word(ws: Workspace):
                     pdf = md_conv.convert_word_to_pdf(w["name"], w["data"], **options)
                 ws.add_pdf(md_conv.pdf_name(w["name"]), pdf, origin="word-local")
                 _cb_remove_word(w["pid"])
-                st.success(f"'{w['name']}' convertido.")
+                st.success(f"'{w['name']}' convertido. Confira o layout antes de usar.")
+                st.caption(
+                    "Conversão com ajuste experimental de espaçamento."
+                    if adjust_spacing and w["name"].lower().endswith(".docx")
+                    else "Conversão LibreOffice sem ajuste de espaçamento."
+                )
             except md_conv.ConversionError as exc:
                 st.error(str(exc))
             except PdfValidationError as exc:
@@ -222,6 +250,12 @@ def _secao_documentos(ws: Workspace):
         c1, c2, c3 = st.columns([5, 2, 2])
         c1.markdown(f"**{doc.name}** — {_ORIGINS.get(doc.origin, doc.origin)} · {n}/{doc.page_count} pág.")
         if doc.origin == "word-local":
+            c1.caption(
+                "PDF convertido pelo LibreOffice: confira fontes, tabelas e paginação. "
+                "Mudar as opções não altera este PDF já convertido. Para reconverter, baixe "
+                "o resultado para comparação, limpe a sessão (remove também os anexos) e envie "
+                "o Word novamente. Se precisar preservar o layout do Word, use seu PDF exportado."
+            )
             c2.download_button(
                 "Baixar PDF convertido",
                 data=doc.data,
